@@ -58,4 +58,14 @@ variable "cpu_alarm_threshold_percent" {
   description = "Average CPU percent that raises the alarm."
   type        = number
   default     = 80
+  validation {
+    condition     = var.cpu_alarm_threshold_percent > 0 && var.cpu_alarm_threshold_percent <= 100
+    error_message = "Use a percent between 1 and 100."
+  }
+}
+
+variable "alarm_action_arns" {
+  description = "SNS topic ARNs notified when the CPU alarm fires or clears. Empty keeps the alarm visible in CloudWatch only."
+  type        = list(string)
+  default     = []
 }
