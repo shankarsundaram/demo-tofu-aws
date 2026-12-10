@@ -20,10 +20,24 @@ locals {
   }
 }
 
+# No inbound rules: nothing needs to connect for the demo, so the database
+# is reachable from nowhere, not even the rest of the VPC.
+resource "aws_security_group" "watcher_demo_db" {
+  name        = "${var.identifier}-sg"
+  description = "Watcher demo database: no inbound access."
+  tags        = local.tags
+}
+
 resource "aws_db_instance" "watcher_demo" {
   identifier     = var.identifier
   engine         = "postgres"
   instance_class = var.instance_class
+
+  # PostgreSQL 15 and later on RDS default rds.force_ssl to 1, so every
+  # connection must use TLS.
+  engine_version = "17"
+
+  vpc_security_group_ids = [aws_security_group.watcher_demo_db.id]
 
   allocated_storage = var.allocated_storage_gib
   storage_type      = "gp3"
@@ -57,7 +71,9 @@ resource "aws_cloudwatch_metric_alarm" "watcher_demo_cpu" {
   evaluation_periods  = 2
   threshold           = var.cpu_alarm_threshold_percent
   comparison_operator = "GreaterThanThreshold"
-  treat_missing_data  = "notBreaching"
+  treat_missing_data  = "missing"
+  alarm_actions       = var.alarm_action_arns
+  ok_actions          = var.alarm_action_arns
 
   dimensions = {
     DBInstanceIdentifier = aws_db_instance.watcher_demo.identifier
